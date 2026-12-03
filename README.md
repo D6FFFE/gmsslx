@@ -1,25 +1,41 @@
-GMSSL
+GMSSLX
 ========
-GmSSL是一个开源的加密包的python实现，支持SM2/SM3/SM4等国密(国家商用密码)算法、项目采用对商业应用友好的类BSD开源许可证，开源且可以用于闭源的商业应用。
+GMSSLX 是基于 GmSSL 的 Python 加密包，支持 SM2/SM3/SM4 等国密算法。本项目采用 MIT 许可证，详见 [License](License)。
+
+## 项目背景
+
+`gmsslx` 基于原项目 `gmssl 3.2.2` 继续维护。根据截至 **2026-12-03** 的公开记录，原项目 PyPI 最新发布仍为 `3.2.2`（2022-06-21 发布）；GitHub 最近可见提交日期为 2024-12-08。原项目长期没有新的 PyPI 版本发布，GitHub 代码也已有近两年未更新，因此本项目在继承其 SM2/SM3/SM4 实现的基础上，继续修复问题并完善输入校验。
+
+- 原项目 GitHub：[duanhongyi/gmssl](https://github.com/duanhongyi/gmssl)（现跳转至 [py-gmssl/py-gmssl](https://github.com/py-gmssl/py-gmssl)）
+- 原项目 PyPI：[gmssl](https://pypi.org/project/gmssl/)
+
+## 主要更新
+
+- **SM2 完整性与输入校验**：解密时校验密文摘要；检查签名和椭圆曲线点相关输入，降低无效或被篡改数据被接受的风险。
+- **安全随机数**：使用 `secrets` 生成密码学随机数，并为加密和签名添加特殊情况重试处理。
+- **SM2 互操作性**：支持配置 SM2-with-SM3 用户标识 `user_id`，并修正公钥前缀处理。
+- **统一字节输入**：SM2、SM3、SM4 接口使用 `bytes` 处理数据，并补充输入类型、长度及填充校验。
+- **SM4 与工具函数健壮性**：增加密钥、IV、模式和填充数据校验，避免长度不一致时静默截断或接受无效填充。
+- **可维护性**：整理实现并补充类型注解；当前发行版本为 `3.2.2.post1`。
 
 ### 安装
 
 ```shell
-pip install gmssl
+pip install gmsslx
 ```
 
 ### SM2算法
 RSA算法的危机在于其存在亚指数算法，对ECC算法而言一般没有亚指数攻击算法
 SM2椭圆曲线公钥密码算法：我国自主知识产权的商用密码算法，是ECC（Elliptic Curve Cryptosystem）算法的一种，基于椭圆曲线离散对数问题，计算复杂度是指数级，求解难度较大，同等安全程度要求下，椭圆曲线密码较其他公钥算法所需密钥长度小很多。
 
-gmssl是包含国密SM2算法的Python实现， 提供了 `encrypt`、 `decrypt`等函数用于加密解密， 用法如下：
+gmsslx是包含国密SM2算法的Python实现， 提供了 `encrypt`、 `decrypt`等函数用于加密解密， 用法如下：
 
 #### 1. 初始化`CryptSM2`
 
 ```python
 import base64
 import binascii
-from gmssl import sm2, func
+from gmsslx import sm2, func
 #16进制的公钥和私钥
 private_key = '00B9AB0B828FF68872F21A837FC303668428DEA11DCD1B24429D0C99E24EED83D5'
 public_key = 'B9C9A6E04E9C91F7BA880429273747D7EF5DDEB0BB2FF6317EB00BEF331A83081A6994B8993F3F5D6EADDDB81872266C87C018FB4162F5AF347B483E24620207'
@@ -62,32 +78,33 @@ assert sm2_crypt.verify_with_sm3(sign, data) #  16进制
 国密SM4(无线局域网SMS4)算法， 一个分组算法， 分组长度为128bit， 密钥长度为128bit，
 算法具体内容参照[SM4算法](https://drive.google.com/file/d/0B0o25hRlUdXcbzdjT0hrYkkwUjg/view?usp=sharing)。
 
-gmssl是包含国密SM4算法的Python实现， 提供了 `encrypt_ecb`、 `decrypt_ecb`、 `encrypt_cbc`、
+gmsslx是包含国密SM4算法的Python实现， 提供了 `encrypt_ecb`、 `decrypt_ecb`、 `encrypt_cbc`、
 `decrypt_cbc`等函数用于加密解密， 用法如下：
 
 #### 1. 初始化`CryptSM4`
 
 ```python
-from gmssl.sm4 import CryptSM4, SM4_ENCRYPT, SM4_DECRYPT
+from gmsslx.sm4 import CryptSM4, SM4_ENCRYPT, SM4_DECRYPT
 
 key = b'3l5butlj26hvv313'
 value = b'111' #  bytes类型
 iv = b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' #  bytes类型
-crypt_sm4 = CryptSM4(padding_mode=3)    # 默认填充为”3-PKCS7“
-
-
-
+crypt_sm4 = CryptSM4(padding_mode=3)    # 默认使用 PKCS#7
 ```
-> 原项目中SM4算法使用的是PKCS7填充算法，因开发需求，添加填充0算法
->
-> 在原有项目中，扩充了NoPadding、ISO9797M2、PBOC三种填充算法。对于原有的‘padding_mode’取值进行了重新排序。
 
-通过padding_mode参数完成加解密数据填充算法的选择：
-+ 0：NoPadding，不做填充处理，需要保证传入数据字节长度为16的倍数。 
-+ 1：ZERO，遵循《ANSI X99/X9.19》标准，传入数据补位0x00至16倍数长度。 
-+ 2：ISO9797M2，遵循《ISO/IEC 9797-1》标准，传入数据不足16字节，强制补0x80再用0x00补齐16的倍数。当数据为16倍数时，同样需要强制填充1字节0x80，再补15字节0x00。 
-+ 3：PKCS7，传入数据不足16字节，需要填充n个字节，补位内容就是n，例如缺5字节，补位“0505050505”。当数据为16倍数时，需要补充16字节‘10’。 
-+ 4：PBOC，参考PBOC2018规范第7部分11.1.1章节。如果数据长度不是16的整数倍，则填充1字节0x80，再填充0x00到分组长度的整数倍。如果数据长度是分组长度的整数倍则不填充。
+通过 `padding_mode` 选择填充方式；加密和解密必须使用相同的模式：
+
+- `0` / `NoPadding`：不填充，输入长度必须为 16 字节的倍数。
+- `2` / `ISO9797M2`：ISO/IEC 7816-4 填充，先填充 `80`，再填充 `00`。
+- `3` / `PKCS7`：填充字节数为 `n` 时填充 `n` 个值为 `n` 的字节，默认模式。
+- `4` / `PBOC`：与 `ISO9797M2` 相同，包括整分组时追加完整填充分组。
+- `5` / `ISO10126`：填充随机字节，最后一个字节记录填充长度。
+- `6` / `ANSI_X923`：填充 `00`，最后一个字节记录填充长度。
+
+除 NoPadding 外，明文为空或恰好为整分组时都会填充一整个分组。
+`1`（ZERO）不支持；PKCS#5 固定用于 8 字节分组，不适用于 SM4 的 16 字节分组。
+也可以直接调用 `gmsslx.func.padding(data, block=16, padding_mode=3)` 和
+`gmsslx.func.unpadding(data, block=16, padding_mode=3)`；两者默认使用 PKCS#7。
 
 #### 2. `encrypt_ecb`和`decrypt_ecb`
 

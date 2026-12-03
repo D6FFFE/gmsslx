@@ -7,6 +7,7 @@
 *.*~
 dist/
 build/
+tests/
 MANIFEST
 *.egg-info/
 .DS_Store

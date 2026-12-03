@@ -1,48 +1,32 @@
-#coding:utf-8
+from pathlib import Path
 
-import os
-import sys
-from setuptools import setup, find_packages
+from setuptools import find_packages, setup
 
-here = os.path.abspath(os.path.dirname(__file__))
 
-readme_file = os.path.join(here, 'README.md')
-
-def read_text(file_path):
-    """
-    fix the default operating system encoding is not utf8.
-    """
-    if sys.version_info.major < 3:
-        with open(file_path) as f:
-            return f.read()
-    with open(file_path, encoding="utf8") as f:
-        return f.read()
-
-README = read_text(os.path.join(here, 'README.md'))
-
-requires = [
-    "pycryptodomex"
-]
-
-test_requirements = [
-
-]
-
+README = (Path(__file__).resolve().parent / "README.md").read_text(encoding="utf-8")
 
 setup(
-
-    name='gmssl',
-    description='Pure-Python SM2/SM3/SM4 implementation',
-    version='3.2.2',
-    author='duanhongyi',
-    author_email='duanhyi@gmail.com',
-    packages=find_packages(),
-    include_package_data=True,
+    name="gmsslx",
+    version="3.2.2.post1",
+    description="Pure-Python SM2/SM3/SM4 implementation",
     long_description=README,
     long_description_content_type="text/markdown",
-    url='https://github.com/duanhongyi/gmssl',
-    install_requires=requires,
-    tests_require=test_requirements,
-    platforms='all platform',
-    license='BSD',
+    author="duanhongyi",
+    author_email="duanhyi@gmail.com",
+    url="https://github.com/d6fffe/gmsslx",
+    project_urls={
+        "Source": "https://github.com/d6fffe/gmsslx",
+        "Issues": "https://github.com/d6fffe/gmsslx/issues",
+        "Upstream": "https://github.com/py-gmssl/py-gmssl",
+    },
+    packages=find_packages(include=["gmsslx", "gmsslx.*"]),
+    include_package_data=True,
+    python_requires=">=3.6",
+    install_requires=["pycryptodomex"],
+    license="MIT",
+    classifiers=[
+        "Programming Language :: Python :: 3",
+        "Operating System :: OS Independent",
+        "Topic :: Security :: Cryptography",
+    ],
 )
